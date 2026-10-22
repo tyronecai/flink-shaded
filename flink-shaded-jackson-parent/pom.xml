@@ -32,11 +32,7 @@ under the License.
     <artifactId>flink-shaded-jackson-parent</artifactId>
     <name>flink-shaded-jackson-parent</name>
     <packaging>pom</packaging>
-    <version>2.12.4-15.0</version>
-
-    <properties>
-        <jackson.version>2.12.4</jackson.version>
-    </properties>
+    <version>2.18.12-15.0</version>
 
     <modules>
         <module>flink-shaded-jackson-2</module>
@@ -80,6 +76,16 @@ under the License.
                                     <!-- This needs to match flink-shaded-swagger -->
                                     <pattern>com.fasterxml.jackson</pattern>
                                     <shadedPattern>${shading.prefix}.jackson2.com.fasterxml.jackson</shadedPattern>
+                                </relocation>
+                                <!--
+                                Manually relocate multi-release classes to the correct shaded package. This is needed
+                                due to a bug in the Maven Shade plugin, which only relocates the content but not
+                                the package structure itself, see https://github.com/apache/maven-shade-plugin/issues/652
+                                -->
+                                <relocation>
+                                    <pattern>META-INF/versions/(\d+)/(.+)/</pattern>
+                                    <shadedPattern>META-INF/versions/$1/${shading.prefix-directory}/jackson2/$2/</shadedPattern>
+                                    <rawString>true</rawString>
                                 </relocation>
                             </relocations>
                         </configuration>
