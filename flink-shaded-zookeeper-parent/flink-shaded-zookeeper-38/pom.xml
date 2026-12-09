@@ -33,8 +33,12 @@ under the License.
     <version>${zookeeper.version}-17.0</version>
 
     <properties>
-        <zookeeper.version>3.8.1</zookeeper.version>
-        <curator.version>5.4.0</curator.version>
+        <zookeeper.version>3.8.8</zookeeper.version>
+        <curator.version>5.9.0</curator.version>
+        <guava.version>33.7.2-jre</guava.version>
+        <failureaccess.version>1.0.3</failureaccess.version>
+        <maven.compiler.source>1.8</maven.compiler.source>
+        <maven.compiler.target>1.8</maven.compiler.target>
     </properties>
 
     <dependencies>
@@ -55,6 +59,11 @@ under the License.
                 <exclusion>
                     <groupId>ch.qos.logback</groupId>
                     <artifactId>*</artifactId>
+                </exclusion>
+                <exclusion>
+                    <!-- Flink provides commons-io at runtime; this shaded artifact is client-only. -->
+                    <groupId>commons-io</groupId>
+                    <artifactId>commons-io</artifactId>
                 </exclusion>
             </exclusions>
         </dependency>
@@ -91,12 +100,11 @@ under the License.
                 <exclusion>
                     <!-- supposedly not required -->
                     <groupId>com.google.guava</groupId>
-                    <artifactId>failureaccess</artifactId>
+                    <artifactId>listenablefuture</artifactId>
                 </exclusion>
                 <exclusion>
-                    <!-- supposedly not required -->
-                    <groupId>com.google.guava</groupId>
-                    <artifactId>listenablefuture</artifactId>
+                    <groupId>org.jspecify</groupId>
+                    <artifactId>jspecify</artifactId>
                 </exclusion>
                 <exclusion>
                     <!-- not relevant at runtime -->
@@ -120,7 +128,76 @@ under the License.
                 </exclusion>
             </exclusions>
         </dependency>
+        <dependency>
+            <!-- Required to compile the patched ClientCnxnSocketNetty; provided by Flink at runtime -->
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>1.7.36</version>
+            <scope>provided</scope>
+        </dependency>
     </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>shade-flink</id>
+                        <configuration>
+                            <filters>
+                                <filter>
+                                    <!-- Native-image metadata is specific to the original, unshaded artifacts. -->
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/native-image/**</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/**/module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- Guava's ProGuard rules target the unshaded package names. -->
+                                    <artifact>com.google.guava:guava</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/proguard/**</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- Use the patched ClientCnxnSocketNetty from this module -->
+                                    <artifact>org.apache.zookeeper:zookeeper</artifact>
+                                    <excludes>
+                                        <exclude>org/apache/zookeeper/ClientCnxnSocketNetty*.class</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- Flink provides slf4j at runtime -->
+                                    <artifact>org.slf4j:slf4j-api</artifact>
+                                    <excludes>
+                                        <exclude>**</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- Flink provides the logging backend at runtime -->
+                                    <artifact>ch.qos.logback:logback-core</artifact>
+                                    <excludes>
+                                        <exclude>**</exclude>
+                                    </excludes>
+                                </filter>
+                                <filter>
+                                    <!-- Flink provides the logging backend at runtime -->
+                                    <artifact>ch.qos.logback:logback-classic</artifact>
+                                    <excludes>
+                                        <exclude>**</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
 
     <dependencyManagement>
         <dependencies>
@@ -135,6 +212,17 @@ under the License.
                 <version>${netty.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- For dependency convergence -->
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>guava</artifactId>
+                <version>${guava.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>failureaccess</artifactId>
+                <version>${failureaccess.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
