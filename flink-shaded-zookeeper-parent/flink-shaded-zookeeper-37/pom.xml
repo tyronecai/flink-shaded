@@ -36,6 +36,7 @@ under the License.
     <properties>
         <zookeeper.version>3.7.3</zookeeper.version>
         <curator.version>5.4.0</curator.version>
+        <failureaccess.version>1.0.1</failureaccess.version>
     </properties>
 
     <dependencies>
@@ -103,11 +104,6 @@ under the License.
                 <exclusion>
                     <!-- supposedly not required -->
                     <groupId>com.google.guava</groupId>
-                    <artifactId>failureaccess</artifactId>
-                </exclusion>
-                <exclusion>
-                    <!-- supposedly not required -->
-                    <groupId>com.google.guava</groupId>
                     <artifactId>listenablefuture</artifactId>
                 </exclusion>
                 <exclusion>
@@ -147,6 +143,11 @@ under the License.
                 <version>${netty.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.google.guava</groupId>
+                <artifactId>failureaccess</artifactId>
+                <version>${failureaccess.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
